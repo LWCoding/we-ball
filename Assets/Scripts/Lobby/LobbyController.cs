@@ -1,4 +1,3 @@
-using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,14 +16,13 @@ namespace WeBall.Lobby
         [Tooltip("How many players (including the host) must be connected before the host can start.")]
         [SerializeField] int minPlayersToStart = 2;
 
-        [SerializeField] Text joinCodeText;
+        [SerializeField] Text playerCountText;
         [SerializeField] Text statusText;
         [SerializeField] GameObject saveSlotPanel;
         [SerializeField] Button[] saveSlotButtons;
         [SerializeField] Button leaveButton;
 
         readonly NetworkVariable<int> playerCount = new();
-        readonly NetworkVariable<FixedString32Bytes> joinCode = new();
         bool starting;
 
         void Awake()
@@ -43,20 +41,17 @@ namespace WeBall.Lobby
         {
             if (IsServer)
             {
-                joinCode.Value = ConnectionManager.Instance.JoinCode;
                 for (int i = 0; i < saveSlotButtons.Length; i++)
                     saveSlotButtons[i].GetComponentInChildren<Text>().text = SaveSystem.Describe(i);
             }
 
             playerCount.OnValueChanged += OnLobbyChanged;
-            joinCode.OnValueChanged += OnLobbyChanged;
             Refresh();
         }
 
         public override void OnNetworkDespawn()
         {
             playerCount.OnValueChanged -= OnLobbyChanged;
-            joinCode.OnValueChanged -= OnLobbyChanged;
         }
 
         void Update()
@@ -78,7 +73,7 @@ namespace WeBall.Lobby
             NetworkManager.SceneManager.LoadScene(SceneNames.Game, LoadSceneMode.Single);
         }
 
-        void OnLobbyChanged<T>(T previous, T current) => Refresh();
+        void OnLobbyChanged(int previous, int current) => Refresh();
 
         void Refresh()
         {
@@ -87,15 +82,15 @@ namespace WeBall.Lobby
             int count = playerCount.Value;
             bool enoughPlayers = count >= minPlayersToStart;
 
-            joinCodeText.text = $"Join code: {joinCode.Value}";
+            playerCountText.text = $"Players: {count}/{ConnectionManager.Instance.MaxPlayers}";
             saveSlotPanel.SetActive(IsServer && enoughPlayers);
 
             if (!enoughPlayers)
-                statusText.text = $"Waiting for players... ({count}/{minPlayersToStart})";
+                statusText.text = "Waiting for another player...";
             else if (IsServer)
-                statusText.text = $"{count} players connected. Choose a save slot:";
+                statusText.text = "Choose a save slot:";
             else
-                statusText.text = $"{count} players connected. Waiting for the host to choose a save slot...";
+                statusText.text = "Waiting for the host to choose a save slot...";
         }
     }
 }

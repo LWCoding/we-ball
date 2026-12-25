@@ -186,7 +186,7 @@ GameObject:
   - component: {fileID: 2157550741780486794}
   - component: {fileID: 3241014949352332988}
   m_Layer: 0
-  m_Name: Join Code
+  m_Name: Player Count
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -277,7 +277,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeBall.Lobby.LobbyController
   ShowTopMostFoldoutHeaderGroup: 1
   minPlayersToStart: 2
-  joinCodeText: {fileID: 2157550741780486794}
+  playerCountText: {fileID: 2157550741780486794}
   statusText: {fileID: 2112818661038602428}
   saveSlotPanel: {fileID: 992275179768213011}
   saveSlotButtons:
@@ -574,7 +574,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'Join code:'
+  m_Text: 'Players: 1/4'
 --- !u!114 &2207727749066383050
 MonoBehaviour:
   m_ObjectHideFlags: 0

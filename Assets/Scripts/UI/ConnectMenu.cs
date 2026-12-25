@@ -1,102 +1,131 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using WeBall.Networking;
 
 namespace WeBall.UI
 {
     /// <summary>
-    /// The first screen: host a new game or join one with a 6-character code.
+    /// The first screen: Find Match, which turns into Cancel with a timer while searching.
     /// </summary>
     public class ConnectMenu : MonoBehaviour
     {
-        const int JoinCodeLength = 6;
-
-        [SerializeField] Button hostButton;
-        [SerializeField] Button joinButton;
-        [SerializeField] InputField joinCodeInput;
+        [SerializeField] Button findMatchButton;
+        [SerializeField] Button cancelButton;
+        [Tooltip("Starts the game alone. Only shown in the Editor and development builds.")]
+        [SerializeField] Button soloButton;
+        [SerializeField] Text timerText;
         [SerializeField] Text statusText;
+
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+        static bool usedJoinArgument;
+#endif
+
+        float searchStartedAt;
 
         void Start()
         {
-            hostButton.onClick.AddListener(Host);
-            joinButton.onClick.AddListener(Join);
+            findMatchButton.onClick.AddListener(FindMatch);
+            cancelButton.onClick.AddListener(Cancel);
+            soloButton.onClick.AddListener(StartSolo);
+            soloButton.gameObject.SetActive(Debug.isDebugBuild);
 
-            joinCodeInput.characterLimit = JoinCodeLength;
-            joinCodeInput.onValidateInput += (_, _, c) => char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : '\0';
-
-            ConnectionManager.Instance.ConnectionFailed += ShowFailure;
-            SetBusy(false, ConnectionManager.LastDisconnectMessage);
+            ConnectionManager.Instance.ConnectionFailed += ShowIdle;
+            ShowIdle(ConnectionManager.LastDisconnectMessage);
 
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
-            // Testing shortcut: launch a development build with "-join CODE" to join automatically (once).
-            string[] args = Environment.GetCommandLineArgs();
-            int index = Array.IndexOf(args, "-join");
-            if (!usedJoinArgument && index >= 0 && index + 1 < args.Length)
+            // Testing shortcut: launch a development build with "-join" to find a match automatically (once).
+            if (!usedJoinArgument && Array.IndexOf(Environment.GetCommandLineArgs(), "-join") >= 0)
             {
                 usedJoinArgument = true;
-                joinCodeInput.text = args[index + 1];
-                Join();
+                FindMatch();
             }
 #endif
         }
 
-        static bool usedJoinArgument;
-
         void OnDestroy()
         {
             if (ConnectionManager.Instance != null)
-                ConnectionManager.Instance.ConnectionFailed -= ShowFailure;
+                ConnectionManager.Instance.ConnectionFailed -= ShowIdle;
         }
 
-        async void Host()
+        void Update()
         {
-            SetBusy(true, "Creating game...");
+            if (!ConnectionManager.Instance.IsSearching) return;
+
+            int seconds = Mathf.FloorToInt(Time.realtimeSinceStartup - searchStartedAt);
+            timerText.text = $"Searching {seconds / 60}:{seconds % 60:00}";
+
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                Cancel();
+        }
+
+        async void FindMatch()
+        {
+            searchStartedAt = Time.realtimeSinceStartup;
+            SetSearching(true);
+            statusText.text = "";
             try
             {
-                await ConnectionManager.Instance.StartHostAsync();
+                bool matched = await ConnectionManager.Instance.FindMatchAsync();
+                // The scene may have changed while we were awaiting.
+                if (!matched || this == null) return;
+
+                timerText.gameObject.SetActive(false);
+                cancelButton.interactable = false;
+                soloButton.interactable = false;
+                statusText.text = "Match found!";
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                ShowFailure($"Could not host a game: {e.Message}");
+                ShowIdle($"Could not find a match: {e.Message}");
             }
         }
 
-        async void Join()
+        async void StartSolo()
         {
-            string code = joinCodeInput.text.Trim().ToUpperInvariant();
-            if (code.Length != JoinCodeLength)
-            {
-                statusText.text = $"Enter the {JoinCodeLength}-character code from the host.";
-                return;
-            }
-
-            SetBusy(true, "Joining...");
+            SetSearching(false);
+            findMatchButton.interactable = false;
+            soloButton.interactable = false;
+            statusText.text = "Starting solo...";
             try
             {
-                await ConnectionManager.Instance.StartClientAsync(code);
-                if (this != null) statusText.text = "Connecting...";
+                await ConnectionManager.Instance.StartSoloAsync();
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                ShowFailure($"Could not join game {code}: {e.Message}");
+                ShowIdle($"Could not start solo: {e.Message}");
             }
         }
 
-        void ShowFailure(string message)
+        void Cancel()
         {
-            // The scene may have changed while we were awaiting.
-            if (this != null) SetBusy(false, message);
+            // Too late once a match is found.
+            if (!ConnectionManager.Instance.IsSearching) return;
+
+            ConnectionManager.Instance.CancelSearch();
+            ShowIdle("");
         }
 
-        void SetBusy(bool busy, string status)
+        void ShowIdle(string message)
         {
-            hostButton.interactable = !busy;
-            joinButton.interactable = !busy;
-            joinCodeInput.interactable = !busy;
-            statusText.text = status;
+            if (this == null) return;
+            SetSearching(false);
+            statusText.text = message;
+        }
+
+        void SetSearching(bool searching)
+        {
+            findMatchButton.gameObject.SetActive(!searching);
+            cancelButton.gameObject.SetActive(searching);
+            findMatchButton.interactable = true;
+            cancelButton.interactable = true;
+            soloButton.interactable = true;
+            timerText.gameObject.SetActive(searching);
+            timerText.text = "Searching 0:00";
         }
     }
 }

@@ -15,7 +15,7 @@ namespace WeBall.UI
         [SerializeField] GameObject panel;
         [SerializeField] Button resumeButton;
         [SerializeField] Button quitButton;
-        [SerializeField] Text joinCodeText;
+        [SerializeField] Text playerCountText;
 
         public static bool IsOpen { get; private set; }
 
@@ -42,14 +42,17 @@ namespace WeBall.UI
             IsOpen = false;
         }
 
+        void Update()
+        {
+            // Matchmaking can still fill empty spots mid-game, so keep this current.
+            if (IsOpen && ConnectionManager.Instance != null)
+                playerCountText.text = $"Players: {ConnectionManager.Instance.PlayerCount}/{ConnectionManager.Instance.MaxPlayers}";
+        }
+
         void SetOpen(bool open)
         {
             IsOpen = open;
             panel.SetActive(open);
-
-            // Shown so players can invite someone mid-game.
-            if (open && ConnectionManager.Instance != null)
-                joinCodeText.text = $"Join code: {ConnectionManager.Instance.JoinCode}";
         }
     }
 }

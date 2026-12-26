@@ -9,7 +9,8 @@ namespace WeBall.Lobby
 {
     /// <summary>
     /// Waits for enough players, then lets the host pick a save slot while everyone else waits.
-    /// Picking a slot moves the whole session into the Game scene.
+    /// Picking a slot moves the whole session into the first level.
+    /// Not used for now: matches start directly in the first level until saving is added.
     /// </summary>
     public class LobbyController : NetworkBehaviour
     {
@@ -70,7 +71,7 @@ namespace WeBall.Lobby
             GameSession.Begin(slot);
             saveSlotPanel.SetActive(false);
             statusText.text = "Starting...";
-            NetworkManager.SceneManager.LoadScene(SceneNames.Game, LoadSceneMode.Single);
+            NetworkManager.SceneManager.LoadScene(SceneNames.FirstLevel, LoadSceneMode.Single);
         }
 
         void OnLobbyChanged(int previous, int current) => Refresh();

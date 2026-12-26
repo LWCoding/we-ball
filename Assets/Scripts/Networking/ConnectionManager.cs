@@ -110,8 +110,7 @@ namespace WeBall.Networking
         }
 
         /// <summary>
-        /// Testing shortcut: goes straight into the Game scene alone and offline, skipping matchmaking, the lobby
-        /// and saving. Nobody else can join. Throws if it fails.
+        /// Testing shortcut: goes straight into the first level alone and offline, skipping matchmaking. Nobody else can join. Throws if it fails.
         /// </summary>
         public async Task StartSoloAsync()
         {
@@ -130,7 +129,7 @@ namespace WeBall.Networking
                 networkManager.NetworkConfig.NetworkTransport = GetComponent<UnityTransport>();
                 throw new Exception("Netcode failed to start the host.");
             }
-            networkManager.SceneManager.LoadScene(SceneNames.Game, LoadSceneMode.Single);
+            networkManager.SceneManager.LoadScene(SceneNames.FirstLevel, LoadSceneMode.Single);
         }
 
         async Task<bool> SearchAsync(Task previousSearch, CancellationToken cancel)
@@ -166,7 +165,7 @@ namespace WeBall.Networking
                 IsSearching = false;
                 // Clients are synced to whatever scene the host is in, now and when they connect later.
                 if (networkManager.IsServer)
-                    networkManager.SceneManager.LoadScene(SceneNames.Lobby, LoadSceneMode.Single);
+                    networkManager.SceneManager.LoadScene(SceneNames.FirstLevel, LoadSceneMode.Single);
                 return true;
             }
             catch (Exception)

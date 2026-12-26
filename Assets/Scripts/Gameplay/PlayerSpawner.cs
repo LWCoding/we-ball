@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace WeBall.Gameplay
 {
     /// <summary>
-    /// Server-only: spawns a ball for every player once they've all loaded the Game scene (or the load timed out),
+    /// Server-only: spawns a ball for every player once they've all loaded the level (or the load timed out),
     /// then for anyone who finishes loading late or joins mid-game.
     /// </summary>
     public class PlayerSpawner : MonoBehaviour

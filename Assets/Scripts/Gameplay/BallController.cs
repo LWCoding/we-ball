@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WeBall.Levels;
 using WeBall.UI;
 
 namespace WeBall.Gameplay
@@ -19,6 +20,10 @@ namespace WeBall.Gameplay
         [SerializeField] float deceleration = 14f;
         [Tooltip("Hop height is this squared, divided by twice the gravity (9.81 x the Rigidbody's Gravity Scale).")]
         [SerializeField] float hopVelocity = 7.83f;
+        [Tooltip("A hop pressed this many seconds before landing still happens, right on landing.")]
+        [SerializeField] float hopBufferTime = 0.15f;
+        [Tooltip("The ball can still hop this many seconds after leaving the ground. Covers its little bounce on landing.")]
+        [SerializeField] float groundedGraceTime = 0.2f;
         [SerializeField] Color[] playerColors =
         {
             new(0.95f, 0.35f, 0.3f), new(0.3f, 0.6f, 0.95f), new(0.35f, 0.8f, 0.4f), new(0.95f, 0.8f, 0.25f),
@@ -31,7 +36,9 @@ namespace WeBall.Gameplay
         InputAction hopAction;
         InputAction ballAction;
         float moveInput;
-        bool hopQueued;
+        float hopPressedAt = float.NegativeInfinity;
+        float groundedAt = float.NegativeInfinity;
+        float hoppedAt = float.NegativeInfinity;
 
         void Awake()
         {
@@ -84,16 +91,17 @@ namespace WeBall.Gameplay
         {
             if (!IsSpawned || !IsOwner) return;
 
-            dance.SetDancing(!PauseMenu.IsOpen && ballAction.IsPressed());
+            // Once the level is cleared, the ball keeps dancing by itself and ignores all input.
+            dance.SetDancing(GoalPlatform.IsLevelCleared || (!PauseMenu.IsOpen && ballAction.IsPressed()));
             if (PauseMenu.IsOpen || dance.IsDancing)
             {
                 moveInput = 0f;
-                hopQueued = false;
+                hopPressedAt = float.NegativeInfinity;
                 return;
             }
 
             moveInput = moveAction.ReadValue<float>();
-            if (hopAction.WasPressedThisFrame()) hopQueued = true;
+            if (hopAction.WasPressedThisFrame()) hopPressedAt = Time.time;
         }
 
         void FixedUpdate()
@@ -104,9 +112,16 @@ namespace WeBall.Gameplay
             Vector2 velocity = body.linearVelocity;
             float rate = moveInput == 0f ? deceleration : acceleration;
             velocity.x = Mathf.MoveTowards(velocity.x, moveInput * moveSpeed, rate * Time.fixedDeltaTime);
-            if (hopQueued && body.IsTouching(groundFilter))
+
+            // Ignore the ground for a moment after hopping, so one landing can't give two hops.
+            if (body.IsTouching(groundFilter) && Time.time - hoppedAt > 0.1f)
+                groundedAt = Time.time;
+            if (Time.time - hopPressedAt <= hopBufferTime && Time.time - groundedAt <= groundedGraceTime)
+            {
                 velocity.y = hopVelocity;
-            hopQueued = false;
+                hoppedAt = Time.time;
+                hopPressedAt = groundedAt = float.NegativeInfinity;
+            }
 
             body.linearVelocity = velocity;
         }

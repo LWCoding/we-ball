@@ -18,7 +18,7 @@ namespace WeBall.Networking
     public class MatchQueue
     {
         /// <summary>Bump this whenever a change stops older builds from playing with newer ones.</summary>
-        const int NetworkVersion = 2;
+        const int NetworkVersion = 3;
 
         const string VersionKey = "version";
         const string RelayCodeKey = "relayCode";
